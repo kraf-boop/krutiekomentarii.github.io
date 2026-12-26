@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1b1b1b">
+  <title>Фото и комментарии</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --panel: #1d1d1d;
+      --line: #303030;
+      --muted: #929292;
+      --link: #7298c7;
+      --text: #eeeeee;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #111;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .page {
+      display: grid;
+      grid-template-columns: minmax(0, 59%) minmax(290px, 41%);
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: #111;
+    }
+
+    .photo-area {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: #29212d;
+    }
+
+    .photo-area img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .photo-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      color: #ded3e2;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.5;
+      background: linear-gradient(145deg, #56345b, #322438);
+    }
+
+    .photo-area.image-missing .photo-fallback { display: flex; }
+
+    .comments {
+      min-width: 0;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--panel);
+      scrollbar-width: thin;
+      scrollbar-color: #555 transparent;
+    }
+
+    .comments::-webkit-scrollbar { width: 5px; }
+    .comments::-webkit-scrollbar-thumb { background: #555; border-radius: 5px; }
+
+    .comment {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr) 27px;
+      column-gap: 9px;
+      min-height: 111px;
+      padding: 7px 7px 8px 7px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      margin-top: 0;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+      font-size: 18px;
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 0 0 1px rgba(0,0,0,.2);
+    }
+
+    .avatar.one { background: radial-gradient(circle at 35% 25%, #d8b4a5 0 13%, transparent 14%), linear-gradient(135deg, #344c43, #b1a18e 48%, #262c2a); }
+    .avatar.two { background: radial-gradient(circle at 50% 35%, #ffcb00 0 10%, transparent 11%), linear-gradient(135deg, #1c315e, #673e9a 48%, #122a45); }
+    .avatar.three { background: linear-gradient(145deg, #e8e9df 0 30%, #53656c 31% 55%, #172c35 56%); }
+    .avatar.four { background: linear-gradient(145deg, #0d171c, #4e5d52 45%, #111); }
+    .avatar.five { background: linear-gradient(145deg, #6b542d, #191d19 55%, #a18b61); }
+
+    .comment-main { min-width: 0; }
+
+    .author {
+      margin: 1px 0 3px;
+      color: #e4e4e4;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .message {
+      margin: 0;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 18px;
+      overflow-wrap: anywhere;
+    }
+
+    .comment-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    .reply {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--link);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .reply:hover { color: #9bbce5; text-decoration: underline; }
+
+    .like {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 1px;
+      padding: 1px 0 0;
+      border: 0;
+      background: none;
+      color: #a8a8a8;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .like svg {
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      transition: transform .12s ease, color .12s ease;
+    }
+
+    .like.liked { color: #e46b78; }
+    .like.liked svg { fill: currentColor; transform: scale(1.08); }
+
+    .reply-box {
+      display: none;
+      margin-top: 8px;
+    }
+    .reply-box.open { display: flex; gap: 5px; }
+    .reply-box input {
+      width: 100%; min-width: 0; padding: 6px 8px;
+      border: 1px solid #444; border-radius: 5px;
+      outline: none; background: #272727; color: #eee; font-size: 12px;
+    }
+    .reply-box button {
+      border: 0; border-radius: 5px; padding: 0 9px;
+      background: #4775a8; color: white; font-size: 12px; cursor: pointer;
+    }
+
+    @media (max-width: 650px) {
+      .page { grid-template-columns: minmax(0, 55%) minmax(260px, 45%); }
+      .comment { grid-template-columns: 32px minmax(0, 1fr) 23px; column-gap: 7px; min-height: 105px; padding: 7px 5px; }
+      .avatar { width: 32px; height: 32px; font-size: 15px; }
+      .author, .message { font-size: 12px; }
+      .message { line-height: 17px; }
+      .comment-meta { font-size: 11px; gap: 5px; }
+    }
+
+    @media (max-width: 520px) {
+      html, body { overflow: auto; }
+      .page {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+      }
+      .photo-area { width: 100%; height: 56dvh; min-height: 270px; flex: none; }
+      .comments { width: 100%; height: auto; min-height: 44dvh; overflow: visible; }
+      .comment { min-height: 100px; padding: 9px 10px; grid-template-columns: 38px minmax(0, 1fr) 27px; column-gap: 9px; }
+      .avatar { width: 38px; height: 38px; }
+      .author, .message { font-size: 13px; }
+      .message { line-height: 18px; }
+      .comment-meta { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="photo-area" aria-label="Фотография">
+      <img src="image.png" alt="Фотография">
+      <div class="photo-fallback">Положите фотографию рядом с index.html<br>и назовите её <b>image.png</b>.</div>
+    </section>
+
+    <section class="comments" aria-label="Комментарии">
+      <article class="comment">
+        <div class="avatar one" aria-hidden="true">👤</div>
+        <div class="comment-main">
+          <div class="author">Матвей Прайм В Праíme 🥰</div>
+          <p class="message">был бы бабой - отдался такому мужчине клянусь😁😁</p>
+          <div class="comment-meta"><time>14 мар в 23:53</time><button class="reply" type="button">Ответить</button></div>
+          <div class="reply-box"><input type="text" placeholder="Написать ответ…"><button type="button">Отправить</button></div>
+        </div>
+        <button class="like" type="button" aria-label="Нравится" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.1-8.8 10.2-8.8 10.2S3.2 13.9 3.2 8.8A4.1 4.1 0 0 1 11 6.9l1 1 1-1a4.1 4.1 0 0 1 7.8 1.9Z"/></svg><span>1</span></button>
+      </article>
+
+      <article class="comment">
+        <div class="avatar two" aria-hidden="true">🎮</div>
+        <div class="comment-main">
+          <div class="author">Максим Рассказа В Прайме</div>
+          <p class="message">был бы бабой - отдался такому мужчине клянусь😁😁</p>
+          <div class="comment-meta"><time>14 мар в 23:54</time><button class="reply" type="button">Ответить</button></div>
+          <div class="reply-box"><input type="text" placeholder="Написать ответ…"><button type="button">Отправить</button></div>
+        </div>
+        <button class="like" type="button" aria-label="Нравится" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.1-8.8 10.2-8.8 10.2S3.2 13.9 3.2 8.8A4.1 4.1 0 0 1 11 6.9l1 1 1-1a4.1 4.1 0 0 1 7.8 1.9Z"/></svg><span>1</span></button>
+      </article>
+
+      <article class="comment">
+        <div class="avatar three" aria-hidden="true">🌆</div>
+        <div class="comment-main">
+          <div class="author">Андрей Загретдинов 🕺</div>
+          <p class="message">был бы бабой - отдался такому мужчине клянусь😁😁</p>
+          <div class="comment-meta"><time>15 мар в 0:44</time><button class="reply" type="button">Ответить</button></div>
+          <div class="reply-box"><input type="text" placeholder="Написать ответ…"><button type="button">Отправить</button></div>
+        </div>
+        <button class="like" type="button" aria-label="Нравится" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.1-8.8 10.2-8.8 10.2S3.2 13.9 3.2 8.8A4.1 4.1 0 0 1 11 6.9l1 1 1-1a4.1 4.1 0 0 1 7.8 1.9Z"/></svg><span>1</span></button>
+      </article>
+
+      <article class="comment">
+        <div class="avatar four" aria-hidden="true">🚙</div>
+        <div class="comment-main">
+          <div class="author">Даниил Либерт 🌌</div>
+          <p class="message">был бы бабой - отдался такому мужчине клянусь😁😁</p>
+          <div class="comment-meta"><time>15 мар в 23:49</time><button class="reply" type="button">Ответить</button></div>
+          <div class="reply-box"><input type="text" placeholder="Написать ответ…"><button type="button">Отправить</button></div>
+        </div>
+        <button class="like" type="button" aria-label="Нравится" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.1-8.8 10.2-8.8 10.2S3.2 13.9 3.2 8.8A4.1 4.1 0 0 1 11 6.9l1 1 1-1a4.1 4.1 0 0 1 7.8 1.9Z"/></svg><span>1</span></button>
+      </article>
+
+      <article class="comment">
+        <div class="avatar five" aria-hidden="true">🧑</div>
+        <div class="comment-main">
+          <div class="author">Иван Арнаев 💞</div>
+          <p class="message">был бы бабой - отдался такому мужчине клянусь😁😁</p>
+          <div class="comment-meta"><time>16 мар в 16:32</time><button class="reply" type="button">Ответить</button></div>
+          <div class="reply-box"><input type="text" placeholder="Написать ответ…"><button type="button">Отправить</button></div>
+        </div>
+        <button class="like" type="button" aria-label="Нравится" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.1-8.8 10.2-8.8 10.2S3.2 13.9 3.2 8.8A4.1 4.1 0 0 1 11 6.9l1 1 1-1a4.1 4.1 0 0 1 7.8 1.9Z"/></svg><span>1</span></button>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    // Показываем понятную заглушку, если image.png ещё не добавлен.
+    const photo = document.querySelector('.photo-area img');
+    photo.addEventListener('error', () => photo.parentElement.classList.add('image-missing'));
+
+    // Лайк можно включать и выключать.
+    document.querySelectorAll('.like').forEach((button) => {
+      button.addEventListener('click', () => {
+        const liked = button.classList.toggle('liked');
+        button.setAttribute('aria-pressed', String(liked));
+        button.querySelector('span').textContent = liked ? '2' : '1';
+      });
+    });
+
+    // Кнопка ответа открывает поле под соответствующим комментарием.
+    document.querySelectorAll('.reply').forEach((button) => {
+      button.addEventListener('click', () => {
+        const box = button.closest('.comment-main').querySelector('.reply-box');
+        box.classList.toggle('open');
+        if (box.classList.contains('open')) box.querySelector('input').focus();
+      });
+    });
+
+    document.querySelectorAll('.reply-box button').forEach((button) => {
+      button.addEventListener('click', () => {
+        const input = button.parentElement.querySelector('input');
+        if (!input.value.trim()) return;
+        input.value = '';
+        button.textContent = 'Готово';
+        setTimeout(() => { button.textContent = 'Отправить'; }, 1100);
+      });
+    });
+  </script>
+</body>
+</html>
